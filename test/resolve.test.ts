@@ -42,3 +42,15 @@ live("live authoritative lookups", () => {
     }, 30_000);
   }
 });
+
+describe("compact answer", () => {
+  it("tells NXDOMAIN from an empty answer", async () => {
+    const { compact } = await import("../src/handler.js");
+    const base = { name: "github.com", record_type: "DS", authoritative: true, zone: "com", cname_chain: [], checked_at: "t" };
+    const empty = compact({ ...base, has_record: false, rcode: "NOERROR", records: [] } as unknown as Parameters<typeof compact>[0]);
+    expect(empty.answer).toBe("No: github.com exists but has no DS record (NOERROR, empty answer).");
+    const yes = compact({ ...base, record_type: "MX", zone: "github.com", has_record: true, rcode: "NOERROR", records: [{ data: "1 aspmx.l.google.com", ttl: 3600 }] } as unknown as Parameters<typeof compact>[0]);
+    expect(yes).toMatchObject({ has_record: true, records: ["1 aspmx.l.google.com"], ttl: 3600 });
+    expect(yes.answer).toBe("Yes: github.com has 1 MX record: 1 aspmx.l.google.com.");
+  });
+});

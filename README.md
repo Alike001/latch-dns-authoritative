@@ -20,7 +20,7 @@ Public resolvers are used only to discover the zone's nameservers and their addr
 
 ```bash
 curl -s "https://latch-dns-authoritative.vercel.app/lookup?name=github.com&record_type=MX" | jq '{has_record, rcode, authoritative, records}'
-curl -s "https://latch-dns-authoritative.vercel.app/lookup?name=www.bbc.co.uk&record_type=A" | jq '{has_record, cname_chain, zone}'
+curl -s "https://latch-dns-authoritative.vercel.app/lookup?name=www.bbc.co.uk&record_type=A" | jq '{has_record, answer, zone}'
 ```
 
 | Question | `has_record` | `rcode` | Note |
@@ -36,6 +36,8 @@ curl -s "https://latch-dns-authoritative.vercel.app/lookup?name=www.bbc.co.uk&re
 Every live row above is a test (`LIVE=1 npm test`). The non-obvious ones were cross-checked with `dig +norecurse` against the same nameservers.
 
 ## Output fields
+
+The default answer is `has_record`, `rcode`, the `records`, the `zone` asked and one plain sentence in `answer`. Add `&detail=full` for:
 
 - `servers`: each nameserver asked, its address, rcode, AA flag and records.
 - `servers_agree`: all servers gave the same rcode and the same yes/no answer.

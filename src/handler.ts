@@ -16,6 +16,30 @@ export const ABOUT = {
   source_code: "https://github.com/Alike001/latch-dns-authoritative",
 };
 
+/** The answer a buyer reads: the intent's fields, the records and one sentence. ?detail=full adds every server's reply. */
+export function compact(report: Awaited<ReturnType<typeof lookup>>) {
+  const values = report.records.map((r) => r.data);
+  const via = report.cname_chain.length ? ` (via CNAME ${report.cname_chain.join(" → ")})` : "";
+  const answer = report.has_record
+    ? `Yes: ${report.name} has ${values.length} ${report.record_type} record${values.length === 1 ? "" : "s"}${via}: ${values.slice(0, 5).join(", ")}${values.length > 5 ? ", …" : ""}.`
+    : report.rcode === "NXDOMAIN"
+      ? `No: ${report.name} does not exist (NXDOMAIN), so it has no ${report.record_type} record.`
+      : `No: ${report.name} exists but has no ${report.record_type} record (${report.rcode}, empty answer).`;
+  return {
+    name: report.name,
+    record_type: report.record_type,
+    has_record: report.has_record,
+    rcode: report.rcode,
+    records: values,
+    ttl: report.records[0]?.ttl ?? null,
+    answer,
+    authoritative: report.authoritative,
+    zone: report.zone || ".",
+    source: `authoritative nameservers of ${report.zone || "the root zone"}, queried directly`,
+    checked_at: report.checked_at,
+  };
+}
+
 function send(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;
   res.setHeader("content-type", "application/json; charset=utf-8");
@@ -42,7 +66,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse): Promise
   try {
     const report = await lookup(name, type);
     console.log(JSON.stringify({ name: report.name, type: report.record_type, rcode: report.rcode, has: report.has_record }));
-    send(res, 200, report);
+    send(res, 200, url.searchParams.get("detail") === "full" ? report : compact(report));
   } catch (error) {
     if (error instanceof LookupError) return send(res, error.status, { error: error.code, message: error.message, name, record_type: type });
     console.error(error);
