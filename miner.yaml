@@ -1,0 +1,85 @@
+version: "1"
+kind: miner
+slug: latch-dns-authoritative
+protocol: generic
+name: Latch Authoritative DNS Lookup
+description: >-
+  DNS answers straight from the zone's own authoritative nameservers, not from a
+  resolver cache. A built-in DNS wire-protocol client (UDP, TCP on truncation,
+  EDNS0) asks up to three of the zone's nameservers with recursion off, follows
+  CNAME aliases across zones, asks the parent zone for DS records, and reports
+  the response code (NOERROR, NXDOMAIN), the authoritative-answer flag, the
+  records with TTLs and whether the servers agree. Record types A, AAAA, CNAME,
+  MX, TXT, NS, SOA, SRV, CAA, DS, DNSKEY.
+base_url: https://latch-dns-authoritative.vercel.app
+
+rate_limit_per_sec: 5
+cache_ttl_sec: 60
+circuit_threshold: 3
+circuit_cooldown_seconds: 15
+
+endpoints:
+  - path: /lookup
+    external_path: /lookup
+    method: GET
+    description: >-
+      Does this domain have a DNS record of this type? Looks the name up at the
+      zone's authoritative nameservers and returns has_record, the response code
+      and the records. Example: name=github.com, record_type=MX.
+    intents:
+      - DNS_RECORD_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: name
+            type: string
+            intents: ["*"]
+            description: >-
+              Domain name to look up, e.g. github.com or _dmarc.example.com. A URL
+              or email address is reduced to its domain.
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: >-
+              DNS record type: A, AAAA, CNAME, MX, TXT, NS, SOA, SRV, CAA, DS or
+              DNSKEY.
+
+input_schema:
+  type: object
+  required: [name, record_type]
+  additionalProperties: false
+  properties:
+    name: { type: string }
+    record_type: { type: string }
+
+output_schema:
+  type: object
+  required: [name, record_type, has_record, rcode, checked_at]
+  properties:
+    name: { type: string }
+    record_type: { type: string }
+    has_record: { type: boolean }
+    lookup_ok: { type: boolean }
+    rcode: { type: string }
+    records: { type: array }
+    cname_chain: { type: array }
+    zone: { type: string }
+    authoritative: { type: boolean }
+    servers_agree: { type: boolean }
+    identical_records: { type: boolean }
+    servers: { type: array }
+    checked_at: { type: string }
+    method: { type: string }
+
+intent_mapping:
+  DNS_RECORD_LOOKUP_GENERAL:
+    endpoint: /lookup
+    input:
+      name: { from: name }
+      record_type: { from: record_type }
+    output:
+      has_record: { path: has_record }
+
+semantics:
+  supported_intents:
+    - DNS_RECORD_LOOKUP_GENERAL
