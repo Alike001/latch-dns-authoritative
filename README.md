@@ -69,6 +69,16 @@ LIVE=1 npm test     # plus live authoritative lookups
 npm run serve       # local server on :3000
 ```
 
+## On Telegraph
+
+- **Miner 7715** on the Telegraph network (Ethereum Sepolia testnet), floor price $0.01 test USDC.
+- Live endpoint: [https://latch-dns-authoritative.vercel.app/lookup](https://latch-dns-authoritative.vercel.app/lookup), hosted on Vercel.
+- Validation by Telegraph's own validator:
+  - `DNS_RECORD_LOOKUP_GENERAL`: **Approved**, passed 4 of 4 graded questions; needed 3 (2026-12-29 15:14 UTC).
+  Check it yourself: `curl https://devnode.telegraphprotocol.com/api/miners/7715/validation`
+- Bought through Telegraph MCP: receipt `0x029b4149…10aa82`, recorded in [`evidence/part2-mcp/2026-12-31T07-15-45-260Z-miners-paid.json`](https://github.com/Alike001/latch/blob/main/evidence/part2-mcp/2026-12-31T07-15-45-260Z-miners-paid.json).
+- Part of [Latch](https://github.com/Alike001/latch), Telegraph Season II Part 2. The demo video and every Miner's results are in [`docs/PART2_SUBMISSION.md`](https://github.com/Alike001/latch/blob/main/docs/PART2_SUBMISSION.md).
+
 ## Licence
 
 MIT.
